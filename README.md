@@ -32,9 +32,15 @@ Flocke läuft ohne jede Freigabe. Eine ist freiwillig: Mit **Bedienungshilfen** 
 
 Nach einem Update musst du diese Freigabe eventuell neu erteilen.
 
+## Logdatei
+
+Flocke schreibt in `~/Library/Logs/Flocke.log`, wann die App gestartet wurde und ob die Bedienungshilfen freigegeben sind. Die Datei bleibt auf deinem Mac.
+
 ## Entfernen
 
 In den Einstellungen „Flocke beenden“ wählen und die App aus „Programme“ löschen.
+
+Übrig bleiben die Logdatei `~/Library/Logs/Flocke.log` und die Einstellungen in `~/Library/Preferences/de.maxi.flocke.plist`. Beide kannst du ebenfalls löschen.
 
 ## Selbst bauen
 
