@@ -183,7 +183,9 @@ struct SettingsPanelView: View {
     private var snowTab: some View {
         VStack(alignment: .leading, spacing: 0) {
             LevelPicker(level: Binding(get: { s.level }, set: { v in withAnimation(.snappy) { s.level = v } }))
-                .padding(.bottom, 18)
+                .padding(.bottom, 12)
+            SchnellwahlRow()
+                .padding(.bottom, 12)
             Group {
                 SettingRow("Flocken", "Weich und modern oder klassisch aus Pixeln") {
                     StylePicker(style: $s.style)
@@ -193,6 +195,12 @@ struct SettingsPanelView: View {
                 }
                 SettingRow("Wind", nil) {
                     FrostSlider(value: $s.wind, range: -1...1, centered: true, labels: ("← links", "rechts →"))
+                }
+                SettingRow("Flocken-Größe", nil) {
+                    FrostSlider(value: $s.flakeScale, range: 0.7...1.8, labels: ("zierlich", "riesig"))
+                }
+                SettingRow("Sturmböen", "Regelmäßig ein kräftiger Windstoß") {
+                    Toggle("", isOn: $s.gusts).labelsHidden()
                 }
                 SettingRow("Hinter den Fenstern", "Schnee fällt nur auf den Schreibtisch") {
                     Toggle("", isOn: $s.behindWindows).labelsHidden()
@@ -280,8 +288,11 @@ struct SettingsPanelView: View {
                         }
                     }
                 }
-                SettingRow("Größe", nil, last: true) {
+                SettingRow("Größe", nil) {
                     FrostSlider(value: $s.bulbSize, range: 0.7...1.5, labels: ("zierlich", "groß"))
+                }
+                SettingRow("Tempo", nil, last: true) {
+                    FrostSlider(value: $s.lightSpeed, range: 0.3...3.0, labels: ("ruhig", "flott"))
                 }
             }
             .disabled(!s.lightsEnabled)
@@ -592,6 +603,40 @@ private struct LevelPicker: View {
     }
 }
 
+/// Ein-Klick-Presets: setzen Stärke, Wind und Tempo gleichzeitig.
+private struct SchnellwahlRow: View {
+    @ObservedObject private var s = Settings.shared
+    private let presets: [(String, Intensity, Double, Double)] = [
+        ("Ruhe", .light, 0.0, 0.6),
+        ("Normal", .medium, 0.15, 1.0),
+        ("Sturm", .blizzard, 0.7, 1.8),
+    ]
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(presets, id: \.0) { name, inten, wind, speed in
+                Button {
+                    withAnimation(.snappy) {
+                        s.snowEnabled = true
+                        s.intensity = inten
+                        s.wind = wind
+                        s.speed = speed
+                    }
+                } label: {
+                    Text(name)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.7))
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10)))
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+            Text("Setzt alles auf einmal").font(.system(size: 10)).foregroundStyle(.white.opacity(0.3))
+        }
+    }
+}
+
 private struct StylePicker: View {
     @Binding var style: FlakeStyle
     @Namespace private var ns
@@ -779,7 +824,7 @@ private struct PreviewScene: View {
                     let y = y0 + 4 * sag * u * (1 - u)
                     let c = pal[idx % pal.count]
                     let col = Color(red: Double(c.x), green: Double(c.y), blue: Double(c.z))
-                    let b = previewBrightness(idx, t: t)
+                    let b = previewBrightness(idx, t: t * max(0.2, s.lightSpeed))
                     let r = s.bulbStyle == .fairy ? 2.0 : (s.bulbStyle == .mini ? 3.0 : 4.2)
                     let center = CGPoint(x: x, y: y + r + 2)
                     ctx.fill(Path(ellipseIn: CGRect(x: center.x - r * 4, y: center.y - r * 4, width: r * 8, height: r * 8)),
@@ -829,16 +874,17 @@ private struct PreviewScene: View {
             let p = CGPoint(x: x, y: y)
             if depth < 0.6, behindRects.contains(where: { $0.contains(p) }) { continue }
             let opacity = 0.35 + 0.6 * depth
+            let fs = max(0.5, s.flakeScale)
             if s.style == .blocks {
-                let sz = depth > 0.7 ? 5.0 : (depth > 0.4 ? 4.0 : 3.0)
+                let sz = (depth > 0.7 ? 5.0 : (depth > 0.4 ? 4.0 : 3.0)) * fs
                 let r = CGRect(x: floor(x / 1.5) * 1.5, y: floor(y / 1.5) * 1.5, width: sz, height: sz)
                 ctx.fill(Path(r), with: .color(.white.opacity(opacity)))
                 ctx.fill(Path(CGRect(x: r.minX, y: r.maxY - sz / 4, width: sz, height: sz / 4)), with: .color(Color(red: 0.7, green: 0.78, blue: 0.88).opacity(opacity)))
             } else if pixel {
-                let sz = depth > 0.6 ? 3.0 : 1.5
+                let sz = (depth > 0.6 ? 3.0 : 1.5) * fs
                 ctx.fill(Path(CGRect(x: floor(x / 1.5) * 1.5, y: floor(y / 1.5) * 1.5, width: sz, height: sz)), with: .color(.white.opacity(opacity)))
             } else {
-                let r = 0.7 + 1.9 * depth
+                let r = (0.7 + 1.9 * depth) * fs
                 ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(opacity)))
             }
         }

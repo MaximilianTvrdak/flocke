@@ -303,7 +303,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
 
         let base = Float(settings.wind) * 75
         let gust = 1 + 0.35 * sinf(time * 0.13) + 0.2 * sinf(time * 0.41 + 1.3)
-        let wind = base * gust + 4 * sinf(time * 0.07)
+        // Sturmböen: alle ~40 s ein kurzer, heftiger Stoß (sechste Potenz = spitze Welle)
+        let storm = settings.gusts ? powf(max(0, sinf(time * 0.08)), 6) * 90 : 0
+        let wind = base * gust + 4 * sinf(time * 0.07) + storm
 
         var mouse: SIMD2<Float>?
         if settings.mouseBlow, let window {
@@ -392,6 +394,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 size = 1.6 + 4.6 * f.depth
                 alpha = 0.35 + 0.6 * f.depth
             }
+            size *= Float(max(0.5, settings.flakeScale))
             if f.life >= 0 { alpha *= min(1, f.life / 0.5) }
             if useOcclusion, f.depth < backDepth {
                 var o = occlusion(f.pos, radius: size * 0.5)
@@ -502,7 +505,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             // Kleine Bildschirme bekommen proportional kleinere Birnen
             let bulbSize = Float(settings.bulbSize) * min(1, max(0.7, size.x / 1512))
             lights.layout(rect: vf, around: settings.lightsAround, style: settings.bulbStyle, size: bulbSize)
-            bulbs = lights.bulbs(t: time, settings: settings, size: bulbSize)
+            bulbs = lights.bulbs(t: time * Float(max(0.2, settings.lightSpeed)), settings: settings, size: bulbSize)
             wireVerts = lights.wire.map { PileVertex(pos: $0, shade: 0, alpha: 1) }
         }
         let bulbBuffer = upload(bulbs, into: &bulbBuffers, slot: slot)

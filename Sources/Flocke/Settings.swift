@@ -74,6 +74,10 @@ final class Settings: ObservableObject {
     @Published var wind: Double { didSet { d.set(wind, forKey: "wind") } }
     @Published var behindWindows: Bool { didSet { d.set(behindWindows, forKey: "behindWindows") } }
     @Published var mouseBlow: Bool { didSet { d.set(mouseBlow, forKey: "mouseBlow") } }
+    /// Flocken-Größe, 0.7 … 1.8
+    @Published var flakeScale: Double { didSet { d.set(flakeScale, forKey: "flakeScale") } }
+    /// Sturmböen: regelmäßig ein kräftiger Windstoß
+    @Published var gusts: Bool { didSet { d.set(gusts, forKey: "gusts") } }
 
     // Schneehaufen
     @Published var pilesEnabled: Bool { didSet { d.set(pilesEnabled, forKey: "pilesEnabled") } }
@@ -99,6 +103,8 @@ final class Settings: ObservableObject {
 
     /// Im Akkubetrieb oder Stromsparmodus mit 30 statt 60 Bildern pro Sekunde zeichnen
     @Published var saveBattery: Bool { didSet { d.set(saveBattery, forKey: "saveBattery") } }
+    /// Lichterketten-Tempo, 0.3 … 3.0
+    @Published var lightSpeed: Double { didSet { d.set(lightSpeed, forKey: "lightSpeed") } }
 
     // Laufzeit-Status (nicht gespeichert)
     @Published var axTrusted = false
@@ -139,6 +145,7 @@ final class Settings: ObservableObject {
             "thaw": true, "pileSize": 1.0, "depthEffect": true,
             "lightsEnabled": true, "lightsAround": false, "bulbStyle": 0, "lightPattern": 0, "lightColors": 0, "bulbSize": 0.8,
             "saveBattery": true,
+            "flakeScale": 1.0, "gusts": false, "lightSpeed": 1.0,
         ])
         snowEnabled = d.bool(forKey: "snowEnabled")
         intensity = Intensity(rawValue: d.integer(forKey: "intensity")) ?? .medium
@@ -161,5 +168,8 @@ final class Settings: ObservableObject {
         lightColors = LightColors(rawValue: d.integer(forKey: "lightColors")) ?? .multi
         bulbSize = min(max(d.double(forKey: "bulbSize"), 0.7), 1.5)
         saveBattery = d.bool(forKey: "saveBattery")
+        flakeScale = min(max(d.double(forKey: "flakeScale"), 0.7), 1.8)
+        gusts = d.bool(forKey: "gusts")
+        lightSpeed = min(max(d.double(forKey: "lightSpeed"), 0.3), 3.0)
     }
 }
