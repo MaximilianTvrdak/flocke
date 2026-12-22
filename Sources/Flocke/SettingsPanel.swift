@@ -78,11 +78,34 @@ extension Notification.Name {
 
 // MARK: - Farben
 
+/// Farben für Hell und Dunkel. Das Fenster folgt dem System und wechselt live mit.
 private enum Frost {
-    static let ice = Color(red: 0.56, green: 0.83, blue: 1.0)
+    static let ice = duo(NSColor(srgbRed: 0.10, green: 0.46, blue: 0.86, alpha: 1), NSColor(srgbRed: 0.56, green: 0.83, blue: 1, alpha: 1))
+    static let onIce = duo(.white, NSColor(srgbRed: 0.035, green: 0.06, blue: 0.13, alpha: 1))
     static let night0 = Color(red: 0.035, green: 0.06, blue: 0.13)
     static let night1 = Color(red: 0.09, green: 0.15, blue: 0.29)
-    static let hairline = Color.white.opacity(0.08)
+    static let glassTop = duo(NSColor(srgbRed: 0.95, green: 0.98, blue: 1, alpha: 0.80), NSColor(srgbRed: 0.09, green: 0.15, blue: 0.29, alpha: 0.78))
+    static let glassBottom = duo(NSColor(srgbRed: 0.83, green: 0.91, blue: 0.985, alpha: 0.88), NSColor(srgbRed: 0.035, green: 0.06, blue: 0.13, alpha: 0.9))
+    static let hairline = duo(ink.withAlphaComponent(0.09), NSColor.white.withAlphaComponent(0.08))
+    static let edgeTop = duo(NSColor.white.withAlphaComponent(0.95), NSColor.white.withAlphaComponent(0.22))
+    static let edgeBottom = duo(ink.withAlphaComponent(0.10), NSColor.white.withAlphaComponent(0.05))
+    static let flake = duo(NSColor(srgbRed: 0.10, green: 0.46, blue: 0.86, alpha: 1), NSColor.white.withAlphaComponent(0.95))
+    static let knobEdge = duo(ink.withAlphaComponent(0.18), .clear)
+    static let sliderEnd = duo(NSColor(srgbRed: 0.30, green: 0.68, blue: 1, alpha: 1), .white)
+
+    private static let ink = NSColor(srgbRed: 0.05, green: 0.11, blue: 0.23, alpha: 1)
+
+    /// Schrift. Die Deckkraft gilt für Dunkel; auf hellem Grund braucht leise Schrift mehr, um lesbar zu bleiben.
+    static func text(_ o: Double = 1) -> Color { duo(ink.withAlphaComponent(o >= 0.9 ? o : min(0.85, 0.42 + o * 0.5)), NSColor.white.withAlphaComponent(o)) }
+    /// Erhabene Flächen: ausgewählte Reiter, Knöpfe, Tasten.
+    static func raised(_ o: Double) -> Color { duo(NSColor.white.withAlphaComponent(min(0.92, o * 6.5)), NSColor.white.withAlphaComponent(o)) }
+    static func rim(_ o: Double) -> Color { duo(ink.withAlphaComponent(o * 0.8), NSColor.white.withAlphaComponent(o)) }
+    /// Vertiefte Flächen hinter Auswahlreihen.
+    static func sunken(_ o: Double) -> Color { duo(ink.withAlphaComponent(o * 0.28), NSColor.black.withAlphaComponent(o)) }
+
+    private static func duo(_ light: NSColor, _ dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
+    }
 }
 
 // MARK: - Hauptansicht
@@ -131,7 +154,6 @@ struct SettingsPanelView: View {
         }
         .frame(width: 760, height: 500)
         .background(glassBackground)
-        .environment(\.colorScheme, .dark)
         .tint(Frost.ice)
         .scaleEffect(appeared ? 1 : 0.965)
         .opacity(appeared ? 1 : 0)
@@ -146,10 +168,10 @@ struct SettingsPanelView: View {
         let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return ZStack {
             VisualEffect()
-            LinearGradient(colors: [Frost.night1.opacity(0.78), Frost.night0.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Frost.glassTop, Frost.glassBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        .overlay(shape.strokeBorder(LinearGradient(colors: [Frost.edgeTop, Frost.edgeBottom], startPoint: .top, endPoint: .bottom), lineWidth: 1))
     }
 
     // MARK: Tabs
@@ -162,13 +184,13 @@ struct SettingsPanelView: View {
                 } label: {
                     Text(t.rawValue)
                         .font(.system(size: 13, weight: tab == t ? .semibold : .medium))
-                        .foregroundStyle(tab == t ? Color.white : Color.white.opacity(0.55))
+                        .foregroundStyle(tab == t ? Frost.text() : Frost.text(0.55))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
                         .background {
                             if tab == t {
-                                Capsule().fill(Color.white.opacity(0.12))
-                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.10)))
+                                Capsule().fill(Frost.raised(0.12))
+                                    .overlay(Capsule().strokeBorder(Frost.rim(0.10)))
                                     .matchedGeometryEffect(id: "tab", in: ns)
                             }
                         }
@@ -246,8 +268,8 @@ struct SettingsPanelView: View {
                         Text("Alles abschütteln")
                             .font(.system(size: 12, weight: .medium))
                             .padding(.horizontal, 12).padding(.vertical, 5)
-                            .background(Capsule().fill(Color.white.opacity(0.12)))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12)))
+                            .background(Capsule().fill(Frost.raised(0.12)))
+                            .overlay(Capsule().strokeBorder(Frost.rim(0.12)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -319,7 +341,7 @@ struct SettingsPanelView: View {
                     } label: {
                         Text("Freigeben …")
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Frost.night0)
+                            .foregroundStyle(Frost.onIce)
                             .padding(.horizontal, 12).padding(.vertical, 5)
                             .background(Capsule().fill(Frost.ice))
                     }
@@ -342,14 +364,14 @@ struct SettingsPanelView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Keycaps(keys: ["esc"], small: true)
-            Text("schließen").font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
+            Text("schließen").font(.system(size: 11)).foregroundStyle(Frost.text(0.4))
             Spacer()
             Button {
                 NSApp.terminate(nil)
             } label: {
                 Text("Flocke beenden")
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Frost.text(0.5))
             }
             .buttonStyle(.plain)
         }
@@ -381,7 +403,7 @@ private struct SettingRow<Control: View>: View {
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.92))
+                        Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Frost.text(0.92))
                         if needsAX && !s.axTrusted {
                             Text("Freigabe nötig")
                                 .font(.system(size: 9.5, weight: .semibold))
@@ -391,7 +413,7 @@ private struct SettingRow<Control: View>: View {
                         }
                     }
                     if let detail {
-                        Text(detail).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.45))
+                        Text(detail).font(.system(size: 11.5)).foregroundStyle(Frost.text(0.45))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -414,7 +436,7 @@ private struct SettingBlock<Content: View>: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.92))
+            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Frost.text(0.92))
             content()
         }
         .padding(.vertical, 11)
@@ -438,11 +460,11 @@ private struct ChipPicker<T: Hashable>: View {
                 } label: {
                     Text(label)
                         .font(.system(size: 11.5, weight: on ? .semibold : .medium))
-                        .foregroundStyle(on ? Color.white : Color.white.opacity(0.5))
+                        .foregroundStyle(on ? Frost.text() : Frost.text(0.5))
                         .lineLimit(1)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background {
-                            if on { Capsule().fill(Color.white.opacity(0.14)).matchedGeometryEffect(id: id, in: ns) }
+                            if on { Capsule().fill(Frost.raised(0.14)).matchedGeometryEffect(id: id, in: ns) }
                         }
                         .contentShape(Capsule())
                 }
@@ -450,7 +472,7 @@ private struct ChipPicker<T: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.black.opacity(0.25)))
+        .background(Capsule().fill(Frost.sunken(0.25)))
     }
 }
 
@@ -460,6 +482,7 @@ private struct BulbTile: View {
     let selected: Bool
     let palette: [SIMD3<Float>]
     let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
@@ -468,7 +491,7 @@ private struct BulbTile: View {
                     let color = Color(red: Double(c.x), green: Double(c.y), blue: Double(c.z))
                     let mid = CGPoint(x: size.width / 2, y: size.height / 2 + 2)
                     ctx.fill(Path(ellipseIn: CGRect(x: mid.x - 16, y: mid.y - 14, width: 32, height: 32)),
-                             with: .radialGradient(Gradient(colors: [color.opacity(selected ? 0.55 : 0.3), .clear]), center: mid, startRadius: 0, endRadius: 16))
+                             with: .radialGradient(Gradient(colors: [color.opacity(selected ? 0.55 : 0.3), scheme == .light ? color.opacity(0) : .clear]), center: mid, startRadius: 0, endRadius: 16))
                     switch style {
                     case .fairy:
                         ctx.fill(Path(ellipseIn: CGRect(x: mid.x - 3, y: mid.y - 3, width: 6, height: 6)), with: .color(color))
@@ -496,13 +519,13 @@ private struct BulbTile: View {
                 .frame(width: 40, height: 34)
                 Text(style.label)
                     .font(.system(size: 10, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? Color.white : Color.white.opacity(0.5))
+                    .foregroundStyle(selected ? Frost.text() : Frost.text(0.5))
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(selected ? 0.11 : 0.03)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(selected ? 0.16 : 0.05)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Frost.raised(selected ? 0.11 : 0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Frost.rim(selected ? 0.16 : 0.05)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -529,10 +552,10 @@ private struct Swatch: View {
                 }
                 .frame(width: 22, height: 22)
                 .padding(4)
-                .overlay(Circle().strokeBorder(Color.white.opacity(selected ? 0.9 : 0), lineWidth: 1.5))
+                .overlay(Circle().strokeBorder(Frost.text(0.9).opacity(selected ? 1 : 0), lineWidth: 1.5))
                 Text(label)
                     .font(.system(size: 10, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? Color.white : Color.white.opacity(0.5))
+                    .foregroundStyle(selected ? Frost.text() : Frost.text(0.5))
                     .lineLimit(1).fixedSize()
             }
             .contentShape(Rectangle())
@@ -558,15 +581,15 @@ private struct LevelPicker: View {
                             .frame(width: 30, height: 22)
                         Text(names[i])
                             .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
-                            .foregroundStyle(selected ? Color.white : Color.white.opacity(0.5))
+                            .foregroundStyle(selected ? Frost.text() : Frost.text(0.5))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background {
                         if selected {
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(Color.white.opacity(0.11))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
+                                .fill(Frost.raised(0.11))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Frost.rim(0.12)))
                                 .matchedGeometryEffect(id: "level", in: ns)
                         }
                     }
@@ -576,7 +599,7 @@ private struct LevelPicker: View {
             }
         }
         .padding(4)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.22)))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Frost.sunken(0.22)))
     }
 
     private struct Dots: View {
@@ -588,7 +611,7 @@ private struct LevelPicker: View {
                     var p = Path()
                     p.move(to: CGPoint(x: size.width * 0.3, y: size.height * 0.5))
                     p.addLine(to: CGPoint(x: size.width * 0.7, y: size.height * 0.5))
-                    ctx.stroke(p, with: .color(.white.opacity(selected ? 0.8 : 0.35)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    ctx.stroke(p, with: .color(Frost.text(selected ? 0.8 : 0.35)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                     return
                 }
                 for k in 0..<count {
@@ -596,7 +619,7 @@ private struct LevelPicker: View {
                     let fy = fract(sin(Double(k) * 78.233 + 1.7) * 12345.678)
                     let r = 0.9 + 1.4 * fract(Double(k) * 0.618)
                     let rect = CGRect(x: fx * (size.width - 4) + 2 - r, y: fy * (size.height - 4) + 2 - r, width: r * 2, height: r * 2)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(.white.opacity(selected ? 0.95 : 0.4)))
+                    ctx.fill(Path(ellipseIn: rect), with: .color(selected ? Frost.flake : Frost.text(0.4)))
                 }
             }
         }
@@ -624,15 +647,15 @@ private struct SchnellwahlRow: View {
                 } label: {
                     Text(name)
                         .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.7))
+                        .foregroundStyle(Frost.text(0.7))
                         .padding(.horizontal, 12).padding(.vertical, 5)
-                        .background(Capsule().fill(Color.white.opacity(0.08)))
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10)))
+                        .background(Capsule().fill(Frost.raised(0.08)))
+                        .overlay(Capsule().strokeBorder(Frost.rim(0.10)))
                 }
                 .buttonStyle(.plain)
             }
             Spacer()
-            Text("Setzt alles auf einmal").font(.system(size: 10)).foregroundStyle(.white.opacity(0.3))
+            Text("Setzt alles auf einmal").font(.system(size: 10)).foregroundStyle(Frost.text(0.3))
         }
     }
 }
@@ -649,12 +672,12 @@ private struct StylePicker: View {
                     Text(st.label)
                         .font(.system(size: 12, weight: style == st ? .semibold : .medium,
                                       design: st == .modern ? .default : .monospaced))
-                        .foregroundStyle(style == st ? Color.white : Color.white.opacity(0.5))
+                        .foregroundStyle(style == st ? Frost.text() : Frost.text(0.5))
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background {
                             if style == st {
-                                Capsule().fill(Color.white.opacity(0.14)).matchedGeometryEffect(id: "style", in: ns)
+                                Capsule().fill(Frost.raised(0.14)).matchedGeometryEffect(id: "style", in: ns)
                             }
                         }
                         .contentShape(Capsule())
@@ -663,7 +686,7 @@ private struct StylePicker: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.black.opacity(0.25)))
+        .background(Capsule().fill(Frost.sunken(0.25)))
     }
 }
 
@@ -683,17 +706,18 @@ private struct FrostSlider: View {
                 let knobX = CGFloat(t) * (w - 16) + 8
                 let startX = centered ? w / 2 : 0
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12)).frame(height: 4)
+                    Capsule().fill(Frost.rim(0.14)).frame(height: 4)
                     Capsule()
-                        .fill(LinearGradient(colors: [Frost.ice.opacity(0.7), .white], startPoint: .leading, endPoint: .trailing))
+                        .fill(LinearGradient(colors: [Frost.ice.opacity(0.7), Frost.sliderEnd], startPoint: .leading, endPoint: .trailing))
                         .frame(width: abs(knobX - startX), height: 4)
                         .offset(x: min(startX, knobX))
                     if centered {
-                        Rectangle().fill(Color.white.opacity(0.3)).frame(width: 1, height: 8).offset(x: w / 2)
+                        Rectangle().fill(Frost.rim(0.3)).frame(width: 1, height: 8).offset(x: w / 2)
                     }
                     Circle()
                         .fill(.white)
                         .frame(width: 16, height: 16)
+                        .overlay(Circle().strokeBorder(Frost.knobEdge, lineWidth: 0.5))
                         .shadow(color: Frost.ice.opacity(dragging ? 0.8 : 0.35), radius: dragging ? 8 : 4)
                         .scaleEffect(dragging ? 1.15 : 1)
                         .offset(x: knobX - 8)
@@ -719,7 +743,7 @@ private struct FrostSlider: View {
                     Text(labels.1)
                 }
                 .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.35))
+                .foregroundStyle(Frost.text(0.35))
             }
         }
         .frame(width: 200)
@@ -734,11 +758,11 @@ private struct Keycaps: View {
             ForEach(keys, id: \.self) { k in
                 Text(k)
                     .font(.system(size: small ? 10 : 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Frost.text(0.85))
                     .frame(minWidth: small ? 26 : 24, minHeight: small ? 18 : 24)
                     .padding(.horizontal, small ? 4 : 2)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white.opacity(0.10)))
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.white.opacity(0.14)))
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Frost.raised(0.10)))
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Frost.rim(0.14)))
             }
         }
     }
@@ -759,9 +783,11 @@ private func fract(_ x: Double) -> Double { x - floor(x) }
 
 // MARK: - Live-Vorschau
 
-/// Kleine Winternacht, die die aktuellen Einstellungen live zeigt.
+/// Kleine Winterlandschaft, die die aktuellen Einstellungen live zeigt: nachts mit Mond, im hellen Modus am Tag mit Sonne.
 private struct PreviewScene: View {
     @ObservedObject private var s = Settings.shared
+    @Environment(\.colorScheme) private var scheme
+    private var day: Bool { scheme == .light }
 
     var body: some View {
         TimelineView(.animation) { tl in
@@ -770,7 +796,7 @@ private struct PreviewScene: View {
                 draw(ctx: &ctx, size: size, t: t)
             }
         }
-        .background(LinearGradient(colors: [Frost.night1, Frost.night0], startPoint: .top, endPoint: .bottom))
+        .background(LinearGradient(colors: day ? [Color(red: 0.25, green: 0.52, blue: 0.83), Color(red: 0.52, green: 0.74, blue: 0.93)] : [Frost.night1, Frost.night0], startPoint: .top, endPoint: .bottom))
         .overlay(alignment: .bottomLeading) { caption.padding(22) }
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
     }
@@ -780,9 +806,11 @@ private struct PreviewScene: View {
             Text("Flocke")
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white)
+                .shadow(color: Color(red: 0.05, green: 0.2, blue: 0.42).opacity(day ? 0.4 : 0), radius: 5)
             Text(status)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(.white.opacity(day ? 0.95 : 0.6))
+                .shadow(color: Color(red: 0.05, green: 0.2, blue: 0.42).opacity(day ? 0.55 : 0), radius: 3)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: status)
         }
@@ -795,13 +823,13 @@ private struct PreviewScene: View {
 
     private func draw(ctx: inout GraphicsContext, size: CGSize, t: Double) {
         let w = size.width, h = size.height
-        // Mondschein
+        // Mondschein oder Wintersonne
         let moon = CGRect(x: w - 92, y: 34, width: 44, height: 44)
         ctx.fill(Path(ellipseIn: moon.insetBy(dx: -50, dy: -50)),
-                 with: .radialGradient(Gradient(colors: [Color.white.opacity(0.10), .clear]),
+                 with: .radialGradient(Gradient(colors: [Color.white.opacity(day ? 0.38 : 0.10), day ? .white.opacity(0) : .clear]),
                                        center: CGPoint(x: moon.midX, y: moon.midY), startRadius: 0, endRadius: 80))
-        ctx.fill(Path(ellipseIn: moon), with: .color(Color(red: 0.93, green: 0.95, blue: 1.0).opacity(0.9)))
-        ctx.fill(Path(ellipseIn: moon.offsetBy(dx: 10, dy: -6)), with: .color(Frost.night1))
+        ctx.fill(Path(ellipseIn: moon), with: .color(day ? Color(red: 1, green: 0.97, blue: 0.86) : Color(red: 0.93, green: 0.95, blue: 1.0).opacity(0.9)))
+        if !day { ctx.fill(Path(ellipseIn: moon.offsetBy(dx: 10, dy: -6)), with: .color(Frost.night1)) }
 
         // Lichterkette
         if s.lightsEnabled {
@@ -828,7 +856,7 @@ private struct PreviewScene: View {
                     let r = s.bulbStyle == .fairy ? 2.0 : (s.bulbStyle == .mini ? 3.0 : 4.2)
                     let center = CGPoint(x: x, y: y + r + 2)
                     ctx.fill(Path(ellipseIn: CGRect(x: center.x - r * 4, y: center.y - r * 4, width: r * 8, height: r * 8)),
-                             with: .radialGradient(Gradient(colors: [col.opacity(0.45 * b), .clear]), center: center, startRadius: 0, endRadius: r * 4))
+                             with: .radialGradient(Gradient(colors: [col.opacity(0.45 * b), day ? col.opacity(0) : .clear]), center: center, startRadius: 0, endRadius: r * 4))
                     if s.bulbStyle == .pixel {
                         ctx.fill(Path(CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2.4)), with: .color(col.opacity(0.4 + 0.6 * b)))
                     } else {
@@ -842,19 +870,19 @@ private struct PreviewScene: View {
         // Mini-Fenster mit Eingabefeld
         let win = CGRect(x: 28, y: h * 0.36, width: w - 56, height: h * 0.30)
         let winPath = Path(roundedRect: win, cornerRadius: 12, style: .continuous)
-        ctx.fill(winPath, with: .color(Color.white.opacity(0.07)))
-        ctx.stroke(winPath, with: .color(Color.white.opacity(0.14)), lineWidth: 1)
+        ctx.fill(winPath, with: .color(Color.white.opacity(day ? 0.24 : 0.07)))
+        ctx.stroke(winPath, with: .color(Color.white.opacity(day ? 0.45 : 0.14)), lineWidth: 1)
         for (i, c) in [Color(red: 1, green: 0.37, blue: 0.34), Color(red: 1, green: 0.74, blue: 0.2), Color(red: 0.2, green: 0.8, blue: 0.35)].enumerated() {
             ctx.fill(Path(ellipseIn: CGRect(x: win.minX + 12 + Double(i) * 13, y: win.minY + 11, width: 8, height: 8)), with: .color(c.opacity(0.85)))
         }
         for k in 0..<3 {
             let lw = [0.62, 0.48, 0.55][k] * (win.width - 32)
             ctx.fill(Path(roundedRect: CGRect(x: win.minX + 16, y: win.minY + 34 + Double(k) * 12, width: lw, height: 5), cornerRadius: 2.5),
-                     with: .color(Color.white.opacity(0.13)))
+                     with: .color(Color.white.opacity(day ? 0.5 : 0.13)))
         }
         let input = CGRect(x: win.minX + 14, y: win.maxY - 34, width: win.width - 28, height: 22)
-        ctx.fill(Path(roundedRect: input, cornerRadius: 11, style: .continuous), with: .color(Color.white.opacity(0.10)))
-        ctx.draw(Text("Schreib etwas …").font(.system(size: 9.5)).foregroundColor(.white.opacity(0.4)),
+        ctx.fill(Path(roundedRect: input, cornerRadius: 11, style: .continuous), with: .color(Color.white.opacity(day ? 0.34 : 0.10)))
+        ctx.draw(Text("Schreib etwas …").font(.system(size: 9.5)).foregroundColor(.white.opacity(day ? 0.95 : 0.4)),
                  at: CGPoint(x: input.minX + 12, y: input.midY), anchor: .leading)
 
         // Flocken (deterministisch, braucht keinen Zustand)
