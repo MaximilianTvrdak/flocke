@@ -65,6 +65,10 @@ Mit Xcode 26 oder neuer:
 
 Die App liegt danach in `build/Flocke.app`. `./release.sh` baut die Version zum Weitergeben für beide Prozessorarten.
 
+## Lizenz
+
+[MIT](LICENSE): Du darfst Flocke kostenlos benutzen, verändern und weitergeben, auch in eigenen Projekten. Der Urheberhinweis und der Lizenztext müssen dabei bleiben. Eine Garantie gibt es nicht.
+
 ## English
 
 Flocke lets it snow on your Mac. Snow falls across the screen, settles on your windows and can be brushed away with the mouse. There is also a string of lights. Clicks pass through, so you can keep working.
@@ -82,3 +86,5 @@ Or [download Flocke.zip](https://github.com/MaximilianTvrdak/flocke/releases/lat
 **⌃⌥⌘S** opens the settings, and so does opening Flocke again. Quit with “Flocke beenden”.
 
 Flocke works without any permissions and makes no network connections. Accessibility access is optional: it lets snow settle on large text fields and distant flakes pass behind text. For that, Flocke reads the position of text fields, text and images, not their content.
+
+Free and open source under the [MIT License](LICENSE): use it, change it and share it, as long as you keep the copyright and license notice.
